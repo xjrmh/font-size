@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>What's the</title>
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: #f5f5f7;
+      color: #1d1d1f;
+      min-height: 100vh;
+      padding: 40px 20px;
+    }
+
+    .app {
+      max-width: 720px;
+      margin: 0 auto;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 32px;
+    }
+
+    header h1 {
+      font-size: 36px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+    }
+
+    header .subtitle {
+      font-size: 15px;
+      color: #86868b;
+      margin-top: 6px;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 0;
+      border-bottom: 1px solid #d2d2d7;
+      margin-bottom: 24px;
+    }
+
+    .tab {
+      flex: 1;
+      padding: 12px 0;
+      font-size: 15px;
+      font-weight: 500;
+      background: none;
+      border: none;
+      border-bottom: 2px solid transparent;
+      color: #86868b;
+      cursor: pointer;
+      transition: color 0.2s, border-color 0.2s;
+    }
+
+    .tab:hover {
+      color: #1d1d1f;
+    }
+
+    .tab.active {
+      color: #5856d6;
+      border-bottom-color: #5856d6;
+    }
+
+    .panel {
+      background: #fff;
+      border-radius: 12px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08), 0 8px 24px rgba(0,0,0,0.04);
+      padding: 24px;
+    }
+
+    .panel.hidden {
+      display: none;
+    }
+
+    /* Font Panel */
+    #paste-area {
+      min-height: 120px;
+      padding: 16px;
+      border: 2px dashed #d2d2d7;
+      border-radius: 8px;
+      outline: none;
+      font-size: 15px;
+      line-height: 1.6;
+      transition: border-color 0.2s;
+      overflow-wrap: break-word;
+      position: relative;
+    }
+
+    #paste-area:focus {
+      border-color: #5856d6;
+    }
+
+    #paste-area:empty::before {
+      content: attr(data-placeholder);
+      color: #b0b0b5;
+      pointer-events: none;
+    }
+
+    .font-toolbar {
+      display: flex;
+      justify-content: flex-end;
+      margin-top: 12px;
+    }
+
+    .btn {
+      padding: 8px 18px;
+      font-size: 13px;
+      font-weight: 500;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    .btn-secondary {
+      background: #f0f0f5;
+      color: #1d1d1f;
+    }
+
+    .btn-secondary:hover {
+      background: #e4e4ea;
+    }
+
+    #font-results {
+      margin-top: 20px;
+    }
+
+    #font-results:empty {
+      display: none;
+    }
+
+    .style-card {
+      border: 1px solid #e8e8ed;
+      border-radius: 8px;
+      padding: 16px;
+      margin-bottom: 12px;
+    }
+
+    .style-preview {
+      padding: 10px 12px;
+      background: #fafafa;
+      border-radius: 6px;
+      margin-bottom: 12px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 100%;
+    }
+
+    .style-grid {
+      display: grid;
+      grid-template-columns: 130px 1fr;
+      gap: 6px 12px;
+      font-size: 13px;
+    }
+
+    .style-label {
+      color: #86868b;
+      font-weight: 500;
+    }
+
+    .style-value {
+      color: #1d1d1f;
+      font-family: "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .color-dot {
+      display: inline-block;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      border: 1px solid rgba(0,0,0,0.1);
+      flex-shrink: 0;
+    }
+
+    /* Color Panel */
+    #drop-zone {
+      border: 2px dashed #d2d2d7;
+      border-radius: 8px;
+      padding: 40px 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s;
+      position: relative;
+    }
+
+    #drop-zone:hover, #drop-zone.drag-over {
+      border-color: #5856d6;
+      background: #f7f7ff;
+    }
+
+    #drop-zone .upload-icon {
+      font-size: 36px;
+      margin-bottom: 8px;
+      display: block;
+      color: #b0b0b5;
+    }
+
+    #drop-zone p {
+      font-size: 14px;
+      color: #86868b;
+    }
+
+    #file-input {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+
+    #canvas-container {
+      margin-top: 20px;
+      display: none;
+      position: relative;
+    }
+
+    #image-canvas {
+      display: block;
+      width: 100%;
+      border-radius: 8px;
+      cursor: crosshair;
+    }
+
+    #magnifier {
+      position: fixed;
+      width: 132px;
+      height: 132px;
+      border: 2px solid #fff;
+      border-radius: 50%;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.25);
+      pointer-events: none;
+      display: none;
+      overflow: hidden;
+      z-index: 100;
+    }
+
+    #magnifier canvas {
+      border-radius: 50%;
+    }
+
+    #color-results {
+      margin-top: 20px;
+      display: none;
+    }
+
+    .color-display {
+      display: flex;
+      gap: 20px;
+      align-items: flex-start;
+    }
+
+    #color-swatch {
+      width: 80px;
+      height: 80px;
+      border-radius: 12px;
+      border: 1px solid rgba(0,0,0,0.1);
+      flex-shrink: 0;
+    }
+
+    .color-values {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .color-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+    }
+
+    .color-format {
+      width: 36px;
+      color: #86868b;
+      font-weight: 500;
+      text-transform: uppercase;
+      font-size: 11px;
+    }
+
+    .color-value {
+      font-family: "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 13px;
+      background: #f5f5f7;
+      padding: 6px 10px;
+      border-radius: 6px;
+      flex: 1;
+      user-select: all;
+    }
+
+    .btn-copy {
+      padding: 5px 10px;
+      font-size: 11px;
+      font-weight: 500;
+      border: 1px solid #d2d2d7;
+      border-radius: 5px;
+      background: #fff;
+      cursor: pointer;
+      color: #5856d6;
+      transition: background 0.15s;
+      white-space: nowrap;
+    }
+
+    .btn-copy:hover {
+      background: #f5f5f7;
+    }
+
+    .btn-copy.copied {
+      color: #34c759;
+      border-color: #34c759;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <h1>What's the</h1>
+      <p class="subtitle">Font inspector & color picker</p>
+    </header>
+
+    <nav class="tabs">
+      <button class="tab active" data-tab="font">Font</button>
+      <button class="tab" data-tab="color">Color</button>
+    </nav>
+
+    <section id="font-panel" class="panel">
+      <div id="paste-area" contenteditable="true" data-placeholder="Paste rich text here (Cmd+V / Ctrl+V)..."></div>
+      <iframe id="paste-render" style="position:absolute;left:-9999px;width:720px;height:0;border:none;" sandbox="allow-same-origin"></iframe>
+      <div class="font-toolbar">
+        <button id="clear-btn" class="btn btn-secondary">Clear</button>
+      </div>
+      <div id="font-results"></div>
+    </section>
+
+    <section id="color-panel" class="panel hidden">
+      <div id="drop-zone">
+        <input type="file" id="file-input" accept="image/*">
+        <span class="upload-icon">&#x1F5BC;</span>
+        <p>Drop an image here or click to upload</p>
+      </div>
+      <div id="canvas-container">
+        <canvas id="image-canvas"></canvas>
+      </div>
+      <div id="magnifier">
+        <canvas id="magnifier-canvas" width="132" height="132"></canvas>
+      </div>
+      <div id="color-results">
+        <div class="color-display">
+          <div id="color-swatch"></div>
+          <div class="color-values">
+            <div class="color-row">
+              <span class="color-format">HEX</span>
+              <span class="color-value" id="hex-value">—</span>
+              <button class="btn-copy" data-target="hex-value">Copy</button>
+            </div>
+            <div class="color-row">
+              <span class="color-format">RGB</span>
+              <span class="color-value" id="rgb-value">—</span>
+              <button class="btn-copy" data-target="rgb-value">Copy</button>
+            </div>
+            <div class="color-row">
+              <span class="color-format">HSL</span>
+              <span class="color-value" id="hsl-value">—</span>
+              <button class="btn-copy" data-target="hsl-value">Copy</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    // ── Utilities ──────────────────────────────────────────
+
+    function rgbToHex(r, g, b) {
+      return '#' + [r, g, b].map(v => v.toString(16).padStart(2, '0')).join('');
+    }
+
+    function rgbToHsl(r, g, b) {
+      r /= 255; g /= 255; b /= 255;
+      const max = Math.max(r, g, b), min = Math.min(r, g, b);
+      let h, s, l = (max + min) / 2;
+      if (max === min) {
+        h = s = 0;
+      } else {
+        const d = max - min;
+        s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+        switch (max) {
+          case r: h = ((g - b) / d + (g < b ? 6 : 0)) / 6; break;
+          case g: h = ((b - r) / d + 2) / 6; break;
+          case b: h = ((r - g) / d + 4) / 6; break;
+        }
+      }
+      return {
+        h: Math.round(h * 360),
+        s: Math.round(s * 100),
+        l: Math.round(l * 100)
+      };
+    }
+
+    function parseRgbString(str) {
+      const m = str.match(/rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)/);
+      if (!m) return null;
+      return { r: parseInt(m[1]), g: parseInt(m[2]), b: parseInt(m[3]) };
+    }
+
+    function fontWeightLabel(w) {
+      const n = parseInt(w);
+      const labels = { 100:'Thin', 200:'Extra Light', 300:'Light', 400:'Regular', 500:'Medium', 600:'Semi Bold', 700:'Bold', 800:'Extra Bold', 900:'Black' };
+      return labels[n] || w;
+    }
+
+    function copyToClipboard(text, btn) {
+      navigator.clipboard.writeText(text).then(() => {
+        btn.textContent = 'Copied!';
+        btn.classList.add('copied');
+        setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('copied'); }, 1500);
+      });
+    }
+
+    // ── Tab Switching ─────────────────────────────────────
+
+    const tabs = document.querySelectorAll('.tab');
+    const fontPanel = document.getElementById('font-panel');
+    const colorPanel = document.getElementById('color-panel');
+
+    tabs.forEach(tab => {
+      tab.addEventListener('click', () => {
+        tabs.forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+        if (tab.dataset.tab === 'font') {
+          fontPanel.classList.remove('hidden');
+          colorPanel.classList.add('hidden');
+        } else {
+          colorPanel.classList.remove('hidden');
+          fontPanel.classList.add('hidden');
+        }
+      });
+    });
+
+    // ── Font Tab ──────────────────────────────────────────
+
+    const pasteArea = document.getElementById('paste-area');
+    const pasteRender = document.getElementById('paste-render');
+    const clearBtn = document.getElementById('clear-btn');
+    const fontResults = document.getElementById('font-results');
+
+    function escapeHtml(str) {
+      const div = document.createElement('div');
+      div.textContent = str;
+      return div.innerHTML;
+    }
+
+    function getTextStyles(el, win) {
+      const cs = win.getComputedStyle(el);
+      return {
+        fontFamily: cs.fontFamily,
+        fontSize: cs.fontSize,
+        fontWeight: cs.fontWeight,
+        fontStyle: cs.fontStyle,
+        color: cs.color,
+        textDecoration: cs.textDecorationLine || cs.textDecoration,
+        lineHeight: cs.lineHeight,
+        letterSpacing: cs.letterSpacing
+      };
+    }
+
+    function styleKey(s) {
+      return `${s.fontFamily}|${s.fontSize}|${s.fontWeight}|${s.fontStyle}|${s.color}`;
+    }
+
+    function analyzePastedHtml(html) {
+      // Strip dangerous elements but keep style blocks (needed for font resolution)
+      const cleaned = html.replace(/<script[\s\S]*?<\/script>/gi, '')
+                          .replace(/<iframe[\s\S]*?<\/iframe>/gi, '')
+                          .replace(/<object[\s\S]*?<\/object>/gi, '')
+                          .replace(/<embed[^>]*>/gi, '');
+
+      // Write the full HTML (including <style> blocks) into a hidden iframe
+      // so that CSS class-based styles resolve correctly via getComputedStyle
+      const doc = pasteRender.contentDocument;
+      doc.open();
+      doc.write('<!DOCTYPE html><html><head><meta charset="UTF-8"></head><body>' + cleaned + '</body></html>');
+      doc.close();
+
+      // Also show a visible preview in the paste area (simplified)
+      pasteArea.innerHTML = cleaned;
+      // Remove style blocks from the visible area (they'd show as text)
+      pasteArea.querySelectorAll('style').forEach(el => el.remove());
+
+      // Walk the iframe DOM to read computed styles (with full CSS resolved)
+      const iframeWin = pasteRender.contentWindow;
+      const iframeBody = doc.body;
+      const walker = doc.createTreeWalker(iframeBody, NodeFilter.SHOW_TEXT, null);
+      const runs = new Map();
+
+      while (walker.nextNode()) {
+        const textNode = walker.currentNode;
+        const text = textNode.textContent.trim();
+        if (!text) continue;
+
+        const parent = textNode.parentElement;
+        if (!parent || parent.tagName === 'STYLE') continue;
+
+        const styles = getTextStyles(parent, iframeWin);
+        const key = styleKey(styles);
+
+        if (runs.has(key)) {
+          runs.get(key).text += ' ' + text;
+        } else {
+          runs.set(key, { styles, text });
+        }
+      }
+
+      renderFontResults([...runs.values()]);
+    }
+
+    function renderFontResults(runs) {
+      if (runs.length === 0) {
+        fontResults.innerHTML = '';
+        return;
+      }
+
+      fontResults.innerHTML = runs.map(run => {
+        const s = run.styles;
+        const rgb = parseRgbString(s.color);
+        const hex = rgb ? rgbToHex(rgb.r, rgb.g, rgb.b) : s.color;
+        const hsl = rgb ? rgbToHsl(rgb.r, rgb.g, rgb.b) : null;
+        const preview = run.text.length > 80 ? run.text.slice(0, 80) + '...' : run.text;
+
+        return `
+          <div class="style-card">
+            <div class="style-preview" style="font-family:${s.fontFamily};font-size:${s.fontSize};font-weight:${s.fontWeight};font-style:${s.fontStyle};color:${s.color}">${escapeHtml(preview)}</div>
+            <div class="style-grid">
+              <span class="style-label">Font Family</span>
+              <span class="style-value">${escapeHtml(s.fontFamily)}</span>
+              <span class="style-label">Font Size</span>
+              <span class="style-value">${s.fontSize}</span>
+              <span class="style-label">Font Weight</span>
+              <span class="style-value">${s.fontWeight} (${fontWeightLabel(s.fontWeight)})</span>
+              <span class="style-label">Font Style</span>
+              <span class="style-value">${s.fontStyle}</span>
+              <span class="style-label">Color</span>
+              <span class="style-value"><span class="color-dot" style="background:${s.color}"></span>${hex}${hsl ? ` / hsl(${hsl.h}, ${hsl.s}%, ${hsl.l}%)` : ''}</span>
+              <span class="style-label">Line Height</span>
+              <span class="style-value">${s.lineHeight}</span>
+              <span class="style-label">Letter Spacing</span>
+              <span class="style-value">${s.letterSpacing}</span>
+              <span class="style-label">Text Decoration</span>
+              <span class="style-value">${s.textDecoration}</span>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    pasteArea.addEventListener('paste', e => {
+      e.preventDefault();
+      // Get the raw HTML from the clipboard — preserves all styles, <style> blocks, inline styles
+      const html = e.clipboardData.getData('text/html');
+      const plain = e.clipboardData.getData('text/plain');
+      if (html) {
+        analyzePastedHtml(html);
+      } else if (plain) {
+        // Plain text fallback
+        pasteArea.textContent = plain;
+        analyzePastedHtml('<span>' + escapeHtml(plain) + '</span>');
+      }
+    });
+
+    pasteArea.addEventListener('input', () => {
+      if (pasteArea.textContent.trim() === '') {
+        fontResults.innerHTML = '';
+      }
+    });
+
+    clearBtn.addEventListener('click', () => {
+      pasteArea.innerHTML = '';
+      fontResults.innerHTML = '';
+      const doc = pasteRender.contentDocument;
+      doc.open(); doc.write(''); doc.close();
+    });
+
+    // ── Color Tab ─────────────────────────────────────────
+
+    const dropZone = document.getElementById('drop-zone');
+    const fileInput = document.getElementById('file-input');
+    const canvasContainer = document.getElementById('canvas-container');
+    const imageCanvas = document.getElementById('image-canvas');
+    const ctx = imageCanvas.getContext('2d', { willReadFrequently: true });
+    const magnifier = document.getElementById('magnifier');
+    const magCanvas = document.getElementById('magnifier-canvas');
+    const magCtx = magCanvas.getContext('2d');
+    const colorResults = document.getElementById('color-results');
+    const colorSwatch = document.getElementById('color-swatch');
+
+    let imageLoaded = false;
+
+    dropZone.addEventListener('dragover', e => {
+      e.preventDefault();
+      dropZone.classList.add('drag-over');
+    });
+
+    dropZone.addEventListener('dragleave', () => {
+      dropZone.classList.remove('drag-over');
+    });
+
+    dropZone.addEventListener('drop', e => {
+      e.preventDefault();
+      dropZone.classList.remove('drag-over');
+      const file = e.dataTransfer.files[0];
+      if (file && file.type.startsWith('image/')) loadImage(file);
+    });
+
+    fileInput.addEventListener('change', () => {
+      const file = fileInput.files[0];
+      if (file) loadImage(file);
+    });
+
+    function loadImage(file) {
+      const reader = new FileReader();
+      reader.onload = e => {
+        const img = new Image();
+        img.onload = () => {
+          const maxW = 672; // 720 - 48 padding
+          let w = img.naturalWidth, h = img.naturalHeight;
+          if (w > maxW) {
+            h = Math.round(h * (maxW / w));
+            w = maxW;
+          }
+          imageCanvas.width = w;
+          imageCanvas.height = h;
+          ctx.drawImage(img, 0, 0, w, h);
+          canvasContainer.style.display = 'block';
+          dropZone.style.display = 'none';
+          imageLoaded = true;
+          colorResults.style.display = 'none';
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    imageCanvas.addEventListener('click', e => {
+      if (!imageLoaded) return;
+      const rect = imageCanvas.getBoundingClientRect();
+      const scaleX = imageCanvas.width / rect.width;
+      const scaleY = imageCanvas.height / rect.height;
+      const x = Math.round((e.clientX - rect.left) * scaleX);
+      const y = Math.round((e.clientY - rect.top) * scaleY);
+
+      const pixel = ctx.getImageData(x, y, 1, 1).data;
+      const r = pixel[0], g = pixel[1], b = pixel[2];
+
+      const hex = rgbToHex(r, g, b);
+      const hsl = rgbToHsl(r, g, b);
+
+      colorSwatch.style.backgroundColor = hex;
+      document.getElementById('hex-value').textContent = hex;
+      document.getElementById('rgb-value').textContent = `rgb(${r}, ${g}, ${b})`;
+      document.getElementById('hsl-value').textContent = `hsl(${hsl.h}, ${hsl.s}%, ${hsl.l}%)`;
+      colorResults.style.display = 'block';
+    });
+
+    // Magnifier on mousemove
+    const MAG_RADIUS = 66;
+    const MAG_PIXELS = 11; // 11x11 pixel sample
+    const MAG_PIXEL_SIZE = Math.floor((MAG_RADIUS * 2) / MAG_PIXELS); // size of each magnified pixel
+
+    imageCanvas.addEventListener('mousemove', e => {
+      if (!imageLoaded) return;
+      const rect = imageCanvas.getBoundingClientRect();
+      const scaleX = imageCanvas.width / rect.width;
+      const scaleY = imageCanvas.height / rect.height;
+      const x = Math.round((e.clientX - rect.left) * scaleX);
+      const y = Math.round((e.clientY - rect.top) * scaleY);
+      const half = Math.floor(MAG_PIXELS / 2);
+
+      // Position magnifier
+      magnifier.style.display = 'block';
+      magnifier.style.left = (e.clientX + 20) + 'px';
+      magnifier.style.top = (e.clientY - MAG_RADIUS - 20) + 'px';
+
+      // Draw magnified pixels
+      magCtx.clearRect(0, 0, magCanvas.width, magCanvas.height);
+      magCtx.fillStyle = '#e0e0e0';
+      magCtx.fillRect(0, 0, magCanvas.width, magCanvas.height);
+
+      for (let dy = -half; dy <= half; dy++) {
+        for (let dx = -half; dx <= half; dx++) {
+          const sx = x + dx, sy = y + dy;
+          if (sx >= 0 && sx < imageCanvas.width && sy >= 0 && sy < imageCanvas.height) {
+            const p = ctx.getImageData(sx, sy, 1, 1).data;
+            magCtx.fillStyle = `rgb(${p[0]},${p[1]},${p[2]})`;
+          } else {
+            magCtx.fillStyle = '#e0e0e0';
+          }
+          magCtx.fillRect((dx + half) * MAG_PIXEL_SIZE, (dy + half) * MAG_PIXEL_SIZE, MAG_PIXEL_SIZE, MAG_PIXEL_SIZE);
+        }
+      }
+
+      // Draw crosshair
+      const cx = half * MAG_PIXEL_SIZE, cy = half * MAG_PIXEL_SIZE;
+      magCtx.strokeStyle = 'rgba(255,255,255,0.8)';
+      magCtx.lineWidth = 1.5;
+      magCtx.strokeRect(cx, cy, MAG_PIXEL_SIZE, MAG_PIXEL_SIZE);
+      magCtx.strokeStyle = 'rgba(0,0,0,0.4)';
+      magCtx.lineWidth = 0.5;
+      magCtx.strokeRect(cx - 0.5, cy - 0.5, MAG_PIXEL_SIZE + 1, MAG_PIXEL_SIZE + 1);
+    });
+
+    imageCanvas.addEventListener('mouseleave', () => {
+      magnifier.style.display = 'none';
+    });
+
+    // Copy buttons
+    document.querySelectorAll('.btn-copy').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = document.getElementById(btn.dataset.target);
+        if (target && target.textContent !== '—') {
+          copyToClipboard(target.textContent, btn);
+        }
+      });
+    });
+  </script>
+</body>
+</html>
